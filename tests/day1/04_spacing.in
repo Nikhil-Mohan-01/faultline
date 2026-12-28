@@ -1,0 +1,6 @@
+# comments and blank lines are ignored
+
+event a=0.5
+event  b  =  0.5
+show a&b|!a
+show   a   ->b

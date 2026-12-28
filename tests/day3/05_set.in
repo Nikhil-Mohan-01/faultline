@@ -1,0 +1,10 @@
+event phish = 0.30
+event mfa = 0.90
+event vpn_bug = 0.05
+event flat_network = 0.40
+gate breach = (phish & !mfa) | (vpn_bug & flat_network)
+prob breach
+set mfa = 1
+prob breach
+set mfa = 0
+prob breach

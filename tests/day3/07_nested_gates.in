@@ -1,0 +1,10 @@
+event web_down = 0.01
+event db_down = 0.02
+event backup_down = 0.10
+event power_out = 0.005
+gate data_lost = (db_down | power_out) & backup_down
+gate outage = web_down | power_out | data_lost
+prob data_lost
+prob outage
+prob power_out given outage
+rank outage

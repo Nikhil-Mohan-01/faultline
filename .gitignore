@@ -1,0 +1,18 @@
+# Build output
+/build/
+/gcm.cache/
+/faultline
+/fuzz
+/bench
+*.exe
+*.o
+*.gcm
+a.out
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Project outline (kept local)
+/Faultline-Project-Guide.pdf
