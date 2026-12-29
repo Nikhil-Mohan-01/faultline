@@ -1,3 +1,3 @@
-import "analyzer-impl.cc";
+export module analyzer;
 
-// TODO: your definitions
+// TODO: your declarations

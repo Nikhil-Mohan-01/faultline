@@ -1,4 +1,7 @@
 // token enum and struct
+export module token;
+
+import <string>;
 
 export enum class TokenType {
     Name,

@@ -6,5 +6,7 @@
 //  - & and | group to the left, -> groups to the right.
 //  - Stops after one complete formula. The Shell checks what comes next.
 
-// TODO: your declarations
+module parser;
+
+// TODO: your definitions
 

@@ -6,5 +6,7 @@
 //  - rank: force each event to 0 and to 1, and see which helps most.
 //  - Changing a probability never requires rebuilding a BDD.
 
-// TODO: your declarations
+module analyzer;
+
+// TODO: your definitions
 

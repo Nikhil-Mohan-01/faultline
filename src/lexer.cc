@@ -1,14 +1,15 @@
 export module lexer;
 
 import token;
-import "lexer-impl.cc"; // is this even needed
+import <istream>;
+import <string>;
 import <vector>;
 
 
 // TODO: your definitions
 
-class Lexer {
-    std::istream input;
+export class Lexer {
+    std::istream &input;
 
     public:
     Lexer(std::istream &input);

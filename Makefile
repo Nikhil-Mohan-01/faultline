@@ -4,7 +4,9 @@
 #              its -impl.cc compile
 # make fuzz    build your random tester   (./fuzz)
 # make bench   build your benchmark       (./bench)
+# make run     build, then start ./faultline
 # make test    build, then run every test in tests/
+#              One day only: make test DAY=day1
 # make clean   delete everything that was built
 #
 # How the files in src/ fit together:
@@ -23,14 +25,22 @@ ifeq ($(OS),Windows_NT)
   .SHELLFLAGS := -e -c
   EXE     := .exe
   LDFLAGS := -static
+else ifeq ($(shell uname -s),Darwin)
+  # On a Mac, g++ is really Apple clang, which cannot build this. Use the newest
+  # Homebrew GCC instead (brew install gcc). Override with: make CXX=...
+  CXX := $(shell ls /opt/homebrew/bin/g++-[0-9]* /usr/local/bin/g++-[0-9]* 2>/dev/null | sort -t- -k2 -n | tail -1)
+  ifeq ($(CXX),)
+    $(error GCC not found. Install it with: brew install gcc)
+  endif
 endif
 
 # Sort the files in src/: implementations (*-impl.cc), programs (contain a
 # main()), and interfaces. All but the programs are linked into every program.
+# (cat, not $(file <...), because the make that comes with macOS is too old for it.)
 SRCS  := $(wildcard src/*.cc)
 IMPLS := $(filter %-impl.cc,$(SRCS))
 HAS_MAIN := main(%
-MAINS := $(foreach f,$(filter-out $(IMPLS),$(SRCS)),$(if $(filter $(HAS_MAIN),$(file <$f)),$f))
+MAINS := $(foreach f,$(filter-out $(IMPLS),$(SRCS)),$(if $(filter $(HAS_MAIN),$(shell cat $f)),$f))
 PARTS := $(filter-out $(IMPLS) $(MAINS),$(SRCS))
 LIB   := $(PARTS:src/%.cc=build/%.o) $(IMPLS:src/%.cc=build/%.o)
 PROGS := $(filter-out main,$(MAINS:src/%.cc=%))
@@ -88,15 +98,18 @@ build/imports.mk: $(SRCS) Makefile
 	@mkdir -p $(@D)
 	@awk -v srcs="$(SRCS)" "$$FIND_IMPORTS" $(SRCS) > $@
 
+run: faultline$(EXE)
+	./faultline$(EXE)
+
 test: faultline$(EXE)
-	./runSuite.sh
+	./runSuite.sh $(DAY)
 
 clean:
 	rm -rf build gcm.cache faultline$(EXE) $(PROGS:%=%$(EXE))
 
 .DELETE_ON_ERROR:
 .SECONDARY:
-.PHONY: all main test clean $(PARTS:src/%.cc=%) $(IMPLS:src/%.cc=%)
+.PHONY: all main run test clean $(PARTS:src/%.cc=%) $(IMPLS:src/%.cc=%)
 ifneq ($(MAKECMDGOALS),clean)
 include build/imports.mk
 endif

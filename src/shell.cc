@@ -1,3 +1,3 @@
-import "shell-impl.cc";
+export module shell;
 
-// TODO: your definitions
+// TODO: your declarations

@@ -1,3 +1,3 @@
-import "simulator-impl.cc";
+export module simulator;
 
-// TODO: your definitions
+// TODO: your declarations

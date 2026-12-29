@@ -1,12 +1,71 @@
-import "expr-impl.cc";
+export module engine:expr;
 
-// TODO: your definitions
+import <iostream>;
+import <memory>;
+import <string>;
+import :bdd;
+
+// TODO: your declarations
 // abstract base class for expression nodes
 
-class Expr {
+// Defined in model.cc, which imports this file
+export class Model;
+export class World;
+
+
+export class Expr {
     public:
-    void print(std::ostream &out) const;
-    bool evaluate(Model &model, World &world);
-    NodeId buildBdd(Model &model, Manager &manager);
+    virtual void print(std::ostream &out) const = 0;
+    virtual bool evaluate(Model &model, World &world) const = 0;
+    virtual NodeId buildBdd(Model &model, BddManager &manager) const = 0;
+    virtual ~Expr() = default;
 };
 
+
+export class NameExpr : public Expr {
+    std::string name;
+
+    public:
+    explicit NameExpr(std::string name);
+    void print(std::ostream &out) const override;
+    bool evaluate(Model &model, World &world) const override;
+    NodeId buildBdd(Model &model, BddManager &manager) const override;
+};
+
+export class ConstExpr : public Expr {
+    bool value;
+
+    public:
+    explicit ConstExpr(bool value);
+    void print(std::ostream &out) const override;
+    bool evaluate(Model &model, World &world) const override;
+    NodeId buildBdd(Model &model, BddManager &manager) const override;
+};
+
+export class NotExpr : public Expr {
+    std::unique_ptr<Expr> child;
+
+    public:
+    explicit NotExpr(std::unique_ptr<Expr> child);
+    void print(std::ostream &out) const override;
+    bool evaluate(Model &model, World &world) const override;
+    NodeId buildBdd(Model &model, BddManager &manager) const override;
+};
+
+export enum class BinaryOp {
+    AND,
+    OR,
+    IMPLIES
+};
+
+export class BinaryExpr : public Expr {
+    BinaryOp op;
+    std::unique_ptr<Expr> left;
+    std::unique_ptr<Expr> right;
+
+    public:
+    BinaryExpr(BinaryOp op, std::unique_ptr<Expr> left, std::unique_ptr<Expr> right);
+    void print(std::ostream &out) const override;
+    bool evaluate(Model &model, World &world) const override;
+    NodeId buildBdd(Model &model, BddManager &manager) const override;
+};

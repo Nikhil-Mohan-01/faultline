@@ -6,5 +6,7 @@
 //  - Returns an estimate and a 95% confidence interval.
 //  - Take the seed as an input so runs can be repeated.
 
-// TODO: your declarations
+module simulator;
+
+// TODO: your definitions
 

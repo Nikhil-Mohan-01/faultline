@@ -6,5 +6,99 @@
 //  - Printing: binary nodes always get brackets, everything else never does.
 //  - A name node stores only the name. The Model says what it means.
 
-// TODO: your declarations
+module engine;
 
+import <iostream>;
+import <memory>;
+import <stdexcept>;
+import <string>;
+import <utility>;
+
+// NameExpr
+NameExpr::NameExpr(std::string name) : name{std::move(name)} {}
+
+void NameExpr::print(std::ostream &out) const {
+    out << name;
+}
+
+bool NameExpr::evaluate(Model &model, World &world) const {
+    Definition def = model.lookUp(name);
+    if (def.gate) return def.gate->evaluate(model, world);
+    return world.happened.at(def.position);
+}
+
+NodeId NameExpr::buildBdd(Model &model, BddManager &manager) const {
+    Definition def = model.lookUp(name);
+    if (def.gate) return def.gate->buildBdd(model, manager);
+    return manager.variable(def.position);
+}
+
+// ConstExpr
+ConstExpr::ConstExpr(bool value) : value{value} {}
+
+void ConstExpr::print(std::ostream &out) const {
+    out << (value ? '1' : '0');
+}
+
+bool ConstExpr::evaluate(Model &, World &) const {
+    return value;
+}
+
+NodeId ConstExpr::buildBdd(Model &, BddManager &) const {
+    return value ? 1 : 0;  // nodes 0 and 1 always exist and mean false and true
+}
+
+// NotExpr
+NotExpr::NotExpr(std::unique_ptr<Expr> child) : child{std::move(child)} {}
+
+void NotExpr::print(std::ostream &out) const {
+    out << '!';
+    child->print(out);
+}
+
+bool NotExpr::evaluate(Model &model, World &world) const {
+    return !child->evaluate(model, world);
+}
+
+NodeId NotExpr::buildBdd(Model &model, BddManager &manager) const {
+    NodeId f = child->buildBdd(model, manager);
+    return manager.ite(f, 0, 1);  // if f then false, else true
+}
+
+// BinaryExpr
+BinaryExpr::BinaryExpr(BinaryOp op, std::unique_ptr<Expr> left, std::unique_ptr<Expr> right)
+    : op{op}, left{std::move(left)}, right{std::move(right)} {}
+
+void BinaryExpr::print(std::ostream &out) const {
+    out << '(';
+    left->print(out);
+    switch (op) {
+        case BinaryOp::AND:     out << " & ";  break;
+        case BinaryOp::OR:      out << " | ";  break;
+        case BinaryOp::IMPLIES: out << " -> "; break;
+    }
+    right->print(out);
+    out << ')';
+}
+
+bool BinaryExpr::evaluate(Model &model, World &world) const {
+    bool l = left->evaluate(model, world);
+    bool r = right->evaluate(model, world);
+    switch (op) {
+        case BinaryOp::AND:     return l && r;
+        case BinaryOp::OR:      return l || r;
+        case BinaryOp::IMPLIES: return !l || r;
+    }
+    throw std::logic_error("unknown binary operator");
+}
+
+NodeId BinaryExpr::buildBdd(Model &model, BddManager &manager) const {
+    NodeId f = left->buildBdd(model, manager);
+    NodeId g = right->buildBdd(model, manager);
+    switch (op) {
+        case BinaryOp::AND:     return manager.ite(f, g, 0);  // if f then g, else false
+        case BinaryOp::OR:      return manager.ite(f, 1, g);  // if f then true, else g
+        case BinaryOp::IMPLIES: return manager.ite(f, g, 1);  // if f then g, else true
+    }
+    throw std::logic_error("unknown binary operator");
+}

@@ -6,5 +6,7 @@
 //  - An error prints one line to stdout, changes nothing, and does not exit.
 //  - See the command and error tables in the guide for exact output.
 
-// TODO: your declarations
+module shell;
+
+// TODO: your definitions
 
