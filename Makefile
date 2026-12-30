@@ -32,6 +32,9 @@ else ifeq ($(shell uname -s),Darwin)
   ifeq ($(CXX),)
     $(error GCC not found. Install it with: brew install gcc)
   endif
+  # macOS and GCC headers define NULL differently, which makes some mixes of
+  # "import <...>;" fail. Give them all the same definition.
+  CXXFLAGS += -DNULL=__null
 endif
 
 # Sort the files in src/: implementations (*-impl.cc), programs (contain a

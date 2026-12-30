@@ -13,7 +13,8 @@ export enum class TokenType {
     LParen,
     RParen,
     Comma,
-    Equals
+    Equals,
+    End
 };
 
 export struct Token {

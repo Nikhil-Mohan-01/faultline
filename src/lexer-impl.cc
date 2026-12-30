@@ -24,7 +24,7 @@ std::vector<Token> Lexer::tokenize(std::string &line) {
 
     // TODO: Identify tokens in the line and add them to the tokens vector
 
-    for (int i = 0; i < line.length(); ++i) {
+    for (std::size_t i = 0; i < line.length(); ++i) {
         if (line[i] == ' ') {
             continue;
         } else if (line[i] == '!') {
@@ -55,11 +55,20 @@ std::vector<Token> Lexer::tokenize(std::string &line) {
                 number += line[i];
                 ++i;
             }
+            // Optional decimal part: a '.' followed by at least one digit
+            if (i + 1 < line.length() && line[i] == '.' && isdigit(line[i + 1])) {
+                number += line[i];
+                ++i;
+                while (i < line.length() && isdigit(line[i])) {
+                    number += line[i];
+                    ++i;
+                }
+            }
             --i; // Adjust for the outer loop increment
             tokens.push_back({TokenType::Number, number});
-        } else if (isalpha(line[i])) {
+        } else if (isalpha(line[i]) || line[i] == '_') {
             std::string name;
-            while (i < line.length() && isalnum(line[i])) {
+            while (i < line.length() && (isalnum(line[i]) || line[i] == '_')) {
                 name += line[i];
                 ++i;
             }
