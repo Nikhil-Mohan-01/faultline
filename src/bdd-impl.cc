@@ -15,9 +15,6 @@ import <map>;
 import <set>;
 import <vector>;
 
-static constexpr NodeId FALSE_NODE = 0;
-static constexpr NodeId TRUE_NODE = 1;
-
 // Nodes 0 and 1 ask no question, so they sit after every real variable.
 static constexpr int NO_VARIABLE = std::numeric_limits<int>::max();
 
@@ -71,7 +68,7 @@ NodeId BddManager::ite(NodeId f, NodeId g, NodeId h) {
     return result;
 }
 
-int BddManager::size(NodeId root) const {
+std::set<NodeId> BddManager::reachable(NodeId root) const {
     std::set<NodeId> seen;  // a shared node must only count once
     std::vector<NodeId> toVisit{root};
     while (!toVisit.empty()) {
@@ -81,5 +78,19 @@ int BddManager::size(NodeId root) const {
         toVisit.push_back(nodes[node].low);
         toVisit.push_back(nodes[node].high);
     }
-    return static_cast<int>(seen.size());
+    return seen;
+}
+
+int BddManager::size(NodeId root) const {
+    return static_cast<int>(reachable(root).size());
+}
+
+std::set<int> BddManager::variables(NodeId root) const {
+    std::set<int> result;
+    for (NodeId id : reachable(root)) result.insert(nodes[id].variable);
+    return result;
+}
+
+BddNode BddManager::node(NodeId id) const {
+    return nodes.at(id);
 }

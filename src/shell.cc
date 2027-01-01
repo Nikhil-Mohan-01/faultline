@@ -12,12 +12,17 @@ export class Shell {
 
     bool execute(Lexer &lexer, std::string &line, std::ostream &out);  // false means quit
 
+    NodeId build(const Expr &formula);  // checks the names, then builds the graph
+
     // One function per command. Each reads what follows the command word.
     void event(Parser &parser);
     void gate(Parser &parser);
     void show(Parser &parser, std::ostream &out);
     void equiv(Parser &parser, std::ostream &out);
     void size(Parser &parser, std::ostream &out);
+    void prob(Parser &parser, std::ostream &out);
+    void set(Parser &parser);
+    void rank(Parser &parser, std::ostream &out);
 
     public:
     void run(std::istream &in, std::ostream &out);

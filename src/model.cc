@@ -34,5 +34,7 @@ export class Model {
     public:
     void addEvent(const std::string &name, double probability);
     void addGate(const std::string &name, std::unique_ptr<Expr> formula);
+    void setProbability(const std::string &name, double probability);  // events only
     Definition lookUp(const std::string &name) const;  // throws if name is unknown
+    const std::vector<Event> &getEvents() const;       // in declaration order
 };

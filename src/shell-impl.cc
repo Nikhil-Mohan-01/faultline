@@ -9,11 +9,14 @@
 module shell;
 
 import <exception>;
+import <iomanip>;
 import <iostream>;
+import <memory>;
 import <stdexcept>;
 import <string>;
 import <utility>;
 import <vector>;
+import analyzer;
 import engine;
 import lexer;
 import parser;
@@ -26,11 +29,24 @@ static std::string expect(Parser &parser, TokenType type) {
     return token.value;
 }
 
-// Like expect, for a name being declared. "given" is reserved.
-static std::string expectNewName(Parser &parser) {
+// Like expect, for the name of an event or gate. "given" is reserved.
+static std::string expectName(Parser &parser) {
     std::string name = expect(parser, TokenType::Name);
     if (name == "given") throw std::runtime_error("syntax");
     return name;
+}
+
+// The "NAME = P" part of event and set.
+static std::pair<std::string, double> expectNameAndProbability(Parser &parser) {
+    std::string name = expectName(parser);
+    expect(parser, TokenType::Equals);
+    double probability = std::stod(expect(parser, TokenType::Number));
+    expect(parser, TokenType::End);
+    return {name, probability};
+}
+
+static void printProbability(std::ostream &out, double probability) {
+    out << std::fixed << std::setprecision(6) << probability << '\n';
 }
 
 void Shell::run(std::istream &in, std::ostream &out) {
@@ -60,22 +76,27 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     else if (command == "show") show(parser, out);
     else if (command == "equiv") equiv(parser, out);
     else if (command == "size") size(parser, out);
+    else if (command == "prob") prob(parser, out);
+    else if (command == "set") set(parser);
+    else if (command == "rank") rank(parser, out);
     else throw std::runtime_error("unknown command");
     return true;
 }
 
+NodeId Shell::build(const Expr &formula) {
+    formula.checkNames(model);
+    return formula.buildBdd(model, manager);
+}
+
 // event NAME = P
 void Shell::event(Parser &parser) {
-    std::string name = expectNewName(parser);
-    expect(parser, TokenType::Equals);
-    double probability = std::stod(expect(parser, TokenType::Number));
-    expect(parser, TokenType::End);
+    auto [name, probability] = expectNameAndProbability(parser);
     model.addEvent(name, probability);
 }
 
 // gate NAME = F
 void Shell::gate(Parser &parser) {
-    std::string name = expectNewName(parser);
+    std::string name = expectName(parser);
     expect(parser, TokenType::Equals);
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
@@ -97,16 +118,47 @@ void Shell::equiv(Parser &parser, std::ostream &out) {
     expect(parser, TokenType::Comma);
     auto right = parser.parseFormula();
     expect(parser, TokenType::End);
-    left->checkNames(model);
-    right->checkNames(model);
-    bool same = left->buildBdd(model, manager) == right->buildBdd(model, manager);
-    out << (same ? "yes" : "no") << '\n';
+    NodeId f = build(*left);
+    NodeId g = build(*right);
+    out << (f == g ? "yes" : "no") << '\n';
 }
 
 // size F
 void Shell::size(Parser &parser, std::ostream &out) {
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
-    formula->checkNames(model);
-    out << manager.size(formula->buildBdd(model, manager)) << '\n';
+    out << manager.size(build(*formula)) << '\n';
+}
+
+// prob F   or   prob F given G
+void Shell::prob(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    std::unique_ptr<Expr> condition;
+    if (parser.peek().value == "given") {
+        parser.next();
+        condition = parser.parseFormula();
+    }
+    expect(parser, TokenType::End);
+
+    Analyzer analyzer{model, manager};
+    NodeId f = build(*formula);
+    if (condition) printProbability(out, analyzer.given(f, build(*condition)));
+    else printProbability(out, analyzer.probability(f));
+}
+
+// set NAME = P
+void Shell::set(Parser &parser) {
+    auto [name, probability] = expectNameAndProbability(parser);
+    model.setProbability(name, probability);
+}
+
+// rank F
+void Shell::rank(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    expect(parser, TokenType::End);
+    NodeId root = build(*formula);
+    for (const Fix &fix : Analyzer{model, manager}.rank(root)) {
+        out << fix.event << (fix.certain ? " certain " : " impossible ");
+        printProbability(out, fix.risk);
+    }
 }
