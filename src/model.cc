@@ -1,5 +1,7 @@
 export module engine:model;
 
+import <map>;
+import <memory>;
 import <string>;
 import <vector>;
 import :expr;
@@ -17,8 +19,20 @@ export struct Definition {
     int position;
 };
 
-// TODO: your declarations. expr-impl.cc uses this one.
+export struct Event {
+    std::string name;
+    double probability;
+};
+
 export class Model {
+    std::vector<Event> events;             // in declaration order
+    std::map<std::string, int> positions;  // event name -> index in events
+    std::map<std::string, std::unique_ptr<Expr>> gates;
+
+    void requireUnused(const std::string &name) const;  // throws if name is taken
+
     public:
+    void addEvent(const std::string &name, double probability);
+    void addGate(const std::string &name, std::unique_ptr<Expr> formula);
     Definition lookUp(const std::string &name) const;  // throws if name is unknown
 };

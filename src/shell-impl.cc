@@ -8,5 +8,83 @@
 
 module shell;
 
-// TODO: your definitions
+import <exception>;
+import <iostream>;
+import <stdexcept>;
+import <string>;
+import <utility>;
+import <vector>;
+import engine;
+import lexer;
+import parser;
+import token;
 
+// Take the next token, which must have this type, and return its text.
+static std::string expect(Parser &parser, TokenType type) {
+    Token token = parser.next();
+    if (token.type != type) throw std::runtime_error("syntax");
+    return token.value;
+}
+
+// Like expect, for a name being declared. "given" is reserved.
+static std::string expectNewName(Parser &parser) {
+    std::string name = expect(parser, TokenType::Name);
+    if (name == "given") throw std::runtime_error("syntax");
+    return name;
+}
+
+void Shell::run(std::istream &in, std::ostream &out) {
+    Lexer lexer{in};
+    std::string line;
+    while (std::getline(in, line)) {
+        try {
+            if (!execute(lexer, line, out)) break;
+        } catch (const std::exception &e) {
+            out << "error: " << e.what() << '\n';
+        }
+    }
+}
+
+bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
+    if (line.starts_with('#')) return true;
+
+    std::vector<Token> tokens = lexer.tokenize(line);
+    if (tokens.empty()) return true;
+
+    Parser parser{std::move(tokens)};
+    std::string command = parser.next().value;
+
+    if (command == "quit") return false;
+    if (command == "event") event(parser);
+    else if (command == "gate") gate(parser);
+    else if (command == "show") show(parser, out);
+    else throw std::runtime_error("unknown command");
+    return true;
+}
+
+// event NAME = P
+void Shell::event(Parser &parser) {
+    std::string name = expectNewName(parser);
+    expect(parser, TokenType::Equals);
+    double probability = std::stod(expect(parser, TokenType::Number));
+    expect(parser, TokenType::End);
+    model.addEvent(name, probability);
+}
+
+// gate NAME = F
+void Shell::gate(Parser &parser) {
+    std::string name = expectNewName(parser);
+    expect(parser, TokenType::Equals);
+    auto formula = parser.parseFormula();
+    expect(parser, TokenType::End);
+    model.addGate(name, std::move(formula));
+}
+
+// show F
+void Shell::show(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    expect(parser, TokenType::End);
+    formula->checkNames(model);
+    formula->print(out);
+    out << '\n';
+}

@@ -16,6 +16,7 @@ export class World;
 export class Expr {
     public:
     virtual void print(std::ostream &out) const = 0;
+    virtual void checkNames(const Model &model) const = 0;  // throws on the leftmost unknown name
     virtual bool evaluate(Model &model, World &world) const = 0;
     virtual NodeId buildBdd(Model &model, BddManager &manager) const = 0;
     virtual ~Expr() = default;
@@ -28,6 +29,7 @@ export class NameExpr : public Expr {
     public:
     explicit NameExpr(std::string name);
     void print(std::ostream &out) const override;
+    void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
 };
@@ -38,6 +40,7 @@ export class ConstExpr : public Expr {
     public:
     explicit ConstExpr(bool value);
     void print(std::ostream &out) const override;
+    void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
 };
@@ -48,6 +51,7 @@ export class NotExpr : public Expr {
     public:
     explicit NotExpr(std::unique_ptr<Expr> child);
     void print(std::ostream &out) const override;
+    void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
 };
@@ -66,6 +70,7 @@ export class BinaryExpr : public Expr {
     public:
     BinaryExpr(BinaryOp op, std::unique_ptr<Expr> left, std::unique_ptr<Expr> right);
     void print(std::ostream &out) const override;
+    void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
 };

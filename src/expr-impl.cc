@@ -21,6 +21,10 @@ void NameExpr::print(std::ostream &out) const {
     out << name;
 }
 
+void NameExpr::checkNames(const Model &model) const {
+    model.lookUp(name);
+}
+
 bool NameExpr::evaluate(Model &model, World &world) const {
     Definition def = model.lookUp(name);
     if (def.gate) return def.gate->evaluate(model, world);
@@ -40,6 +44,8 @@ void ConstExpr::print(std::ostream &out) const {
     out << (value ? '1' : '0');
 }
 
+void ConstExpr::checkNames(const Model &) const {}
+
 bool ConstExpr::evaluate(Model &, World &) const {
     return value;
 }
@@ -54,6 +60,10 @@ NotExpr::NotExpr(std::unique_ptr<Expr> child) : child{std::move(child)} {}
 void NotExpr::print(std::ostream &out) const {
     out << '!';
     child->print(out);
+}
+
+void NotExpr::checkNames(const Model &model) const {
+    child->checkNames(model);
 }
 
 bool NotExpr::evaluate(Model &model, World &world) const {
@@ -79,6 +89,11 @@ void BinaryExpr::print(std::ostream &out) const {
     }
     right->print(out);
     out << ')';
+}
+
+void BinaryExpr::checkNames(const Model &model) const {
+    left->checkNames(model);
+    right->checkNames(model);
 }
 
 bool BinaryExpr::evaluate(Model &model, World &world) const {
