@@ -58,6 +58,8 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     if (command == "event") event(parser);
     else if (command == "gate") gate(parser);
     else if (command == "show") show(parser, out);
+    else if (command == "equiv") equiv(parser, out);
+    else if (command == "size") size(parser, out);
     else throw std::runtime_error("unknown command");
     return true;
 }
@@ -87,4 +89,24 @@ void Shell::show(Parser &parser, std::ostream &out) {
     formula->checkNames(model);
     formula->print(out);
     out << '\n';
+}
+
+// equiv F , G
+void Shell::equiv(Parser &parser, std::ostream &out) {
+    auto left = parser.parseFormula();
+    expect(parser, TokenType::Comma);
+    auto right = parser.parseFormula();
+    expect(parser, TokenType::End);
+    left->checkNames(model);
+    right->checkNames(model);
+    bool same = left->buildBdd(model, manager) == right->buildBdd(model, manager);
+    out << (same ? "yes" : "no") << '\n';
+}
+
+// size F
+void Shell::size(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    expect(parser, TokenType::End);
+    formula->checkNames(model);
+    out << manager.size(formula->buildBdd(model, manager)) << '\n';
 }

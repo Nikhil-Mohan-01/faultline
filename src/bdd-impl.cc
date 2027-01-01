@@ -8,14 +8,78 @@
 
 module engine;
 
-import <stdexcept>;
+import <algorithm>;
+import <array>;
+import <limits>;
+import <map>;
+import <set>;
+import <vector>;
 
-// TODO: your definitions. These two are placeholders so the project links.
-NodeId BddManager::variable(int) {
-    throw std::logic_error("BddManager::variable is not written yet");
+static constexpr NodeId FALSE_NODE = 0;
+static constexpr NodeId TRUE_NODE = 1;
+
+// Nodes 0 and 1 ask no question, so they sit after every real variable.
+static constexpr int NO_VARIABLE = std::numeric_limits<int>::max();
+
+static bool isConstant(NodeId node) {
+    return node == FALSE_NODE || node == TRUE_NODE;
 }
 
-NodeId BddManager::ite(NodeId, NodeId, NodeId) {
-    throw std::logic_error("BddManager::ite is not written yet");
+BddManager::BddManager()
+    : nodes{{NO_VARIABLE, FALSE_NODE, FALSE_NODE}, {NO_VARIABLE, TRUE_NODE, TRUE_NODE}} {}
+
+NodeId BddManager::makeNode(int variable, NodeId low, NodeId high) {
+    if (low == high) return low;  // rule 1
+
+    BddNode node{variable, low, high};
+    auto found = uniqueTable.find(node);
+    if (found != uniqueTable.end()) return found->second;  // rule 2
+
+    NodeId id = static_cast<NodeId>(nodes.size());
+    nodes.push_back(node);
+    uniqueTable[node] = id;
+    return id;
 }
 
+NodeId BddManager::variable(int v) {
+    return makeNode(v, FALSE_NODE, TRUE_NODE);
+}
+
+// Only valid when variable is at or before the top of node. If node does not
+// have variable at its top, fixing the variable changes nothing.
+NodeId BddManager::branch(NodeId node, int variable, bool value) const {
+    const BddNode &top = nodes[node];
+    if (top.variable != variable) return node;
+    return value ? top.high : top.low;
+}
+
+NodeId BddManager::ite(NodeId f, NodeId g, NodeId h) {
+    if (f == TRUE_NODE) return g;
+    if (f == FALSE_NODE) return h;
+
+    std::array<NodeId, 3> key{f, g, h};
+    auto found = iteCache.find(key);
+    if (found != iteCache.end()) return found->second;
+
+    // Shannon expansion on the earliest variable in any of the three graphs
+    int v = std::min({nodes[f].variable, nodes[g].variable, nodes[h].variable});
+    NodeId low = ite(branch(f, v, false), branch(g, v, false), branch(h, v, false));
+    NodeId high = ite(branch(f, v, true), branch(g, v, true), branch(h, v, true));
+
+    NodeId result = makeNode(v, low, high);
+    iteCache[key] = result;
+    return result;
+}
+
+int BddManager::size(NodeId root) const {
+    std::set<NodeId> seen;  // a shared node must only count once
+    std::vector<NodeId> toVisit{root};
+    while (!toVisit.empty()) {
+        NodeId node = toVisit.back();
+        toVisit.pop_back();
+        if (isConstant(node) || !seen.insert(node).second) continue;
+        toVisit.push_back(nodes[node].low);
+        toVisit.push_back(nodes[node].high);
+    }
+    return static_cast<int>(seen.size());
+}
