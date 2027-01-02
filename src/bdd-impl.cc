@@ -10,9 +10,11 @@ module engine;
 
 import <algorithm>;
 import <array>;
+import <iostream>;
 import <limits>;
 import <map>;
 import <set>;
+import <string>;
 import <vector>;
 
 // Nodes 0 and 1 ask no question, so they sit after every real variable.
@@ -93,4 +95,22 @@ std::set<int> BddManager::variables(NodeId root) const {
 
 BddNode BddManager::node(NodeId id) const {
     return nodes.at(id);
+}
+
+// Solid arrows mean the event happened, dashed arrows mean it did not.
+void BddManager::printDot(NodeId root, const std::vector<std::string> &names,
+                          std::ostream &out) const {
+    out << "digraph {\n";
+    // Any graph that asks a question can end both ways. A constant is a single box.
+    for (NodeId end : {FALSE_NODE, TRUE_NODE}) {
+        if (isConstant(root) && end != root) continue;
+        out << "  n" << end << " [label=\"" << end << "\", shape=box]\n";
+    }
+    for (NodeId id : reachable(root)) {
+        const BddNode &top = nodes[id];
+        out << "  n" << id << " [label=\"" << names.at(top.variable) << "\"]\n"
+            << "  n" << id << " -> n" << top.high << '\n'
+            << "  n" << id << " -> n" << top.low << " [style=dashed]\n";
+    }
+    out << "}\n";
 }

@@ -1,7 +1,8 @@
 // shell-impl.cc   (Day 1, extended daily)
 // Reads commands, runs them, prints results and errors.
 //
-//  - One command per line. Ignore blank lines and lines starting with #.
+//  - One command per line. Ignore blank lines and lines starting with #,
+//    even if the # is indented.
 //  - event, gate and set print nothing when they succeed.
 //  - An error prints one line to stdout, changes nothing, and does not exit.
 //  - See the command and error tables in the guide for exact output.
@@ -65,10 +66,10 @@ static void printProbability(std::ostream &out, double probability) {
     out << std::fixed << std::setprecision(6) << probability << '\n';
 }
 
-void Shell::run(std::istream &in, std::ostream &out) {
+void Shell::run(std::istream &in, std::ostream &out, const std::string &prompt) {
     Lexer lexer{in};
     std::string line;
-    while (std::getline(in, line)) {
+    while (out << prompt << std::flush, std::getline(in, line)) {
         try {
             if (!execute(lexer, line, out)) break;
         } catch (const std::exception &e) {
@@ -78,7 +79,8 @@ void Shell::run(std::istream &in, std::ostream &out) {
 }
 
 bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
-    if (line.starts_with('#')) return true;
+    std::size_t start = line.find_first_not_of(" \t");
+    if (start != std::string::npos && line[start] == '#') return true;
 
     std::vector<Token> tokens = lexer.tokenize(line);
     if (tokens.empty()) return true;
@@ -95,6 +97,7 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     else if (command == "show") show(parser, out);
     else if (command == "equiv") equiv(parser, out);
     else if (command == "size") size(parser, out);
+    else if (command == "dot") dot(parser, out);
     else if (command == "prob") prob(parser, out);
     else if (command == "set") set(parser);
     else if (command == "rank") rank(parser, out);
@@ -148,6 +151,16 @@ void Shell::size(Parser &parser, std::ostream &out) {
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
     out << manager.size(build(*formula)) << '\n';
+}
+
+// dot F
+void Shell::dot(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    expect(parser, TokenType::End);
+    NodeId root = build(*formula);
+    std::vector<std::string> names;
+    for (const Event &event : model.getEvents()) names.push_back(event.name);
+    manager.printDot(root, names, out);
 }
 
 // prob F   or   prob F given G

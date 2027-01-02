@@ -1,0 +1,6 @@
+event a = 0.5
+# comment
+  # indented comment
+	# tab
+   
+  prob a

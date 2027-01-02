@@ -1,0 +1,15 @@
+# These answers are the same whatever the random numbers are
+event never = 0
+event always = 1
+event a = 0.5
+gate both = always & !never
+simulate never 1000
+simulate always 1000
+simulate both 1000
+simulate never | !always 1000
+simulate always -> never 1000
+simulate a | !a 1000
+simulate a & !a 1000
+simulate 1 1
+set never = 1
+simulate never 1000

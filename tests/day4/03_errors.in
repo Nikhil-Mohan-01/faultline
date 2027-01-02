@@ -1,0 +1,7 @@
+event a = 0.5
+simulate a
+simulate a 0
+simulate a 1.5
+simulate a 99999999999999999999
+simulate a 10 10
+simulate nope 10

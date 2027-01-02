@@ -1,0 +1,18 @@
+digraph {
+  n0 [label="0", shape=box]
+  n1 [label="1", shape=box]
+  n3 [label="b"]
+  n3 -> n1
+  n3 -> n0 [style=dashed]
+  n4 [label="a"]
+  n4 -> n3
+  n4 -> n0 [style=dashed]
+}
+digraph {
+  n1 [label="1", shape=box]
+}
+digraph {
+  n0 [label="0", shape=box]
+}
+error: syntax
+error: unknown name nope

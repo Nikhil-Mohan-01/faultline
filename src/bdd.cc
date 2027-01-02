@@ -2,8 +2,10 @@ export module engine:bdd;
 
 import <array>;
 import <compare>;
+import <iostream>;
 import <map>;
 import <set>;
+import <string>;
 import <vector>;
 
 export using NodeId = int;  // 0 is the false node, 1 is the true node
@@ -38,4 +40,7 @@ export class BddManager {
     int size(NodeId root) const;               // nodes reachable from root, except 0 and 1
     std::set<int> variables(NodeId root) const;  // event positions that root depends on
     BddNode node(NodeId id) const;
+
+    // Print the graph under root for Graphviz. names[v] labels the event at position v.
+    void printDot(NodeId root, const std::vector<std::string> &names, std::ostream &out) const;
 };

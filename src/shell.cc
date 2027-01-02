@@ -21,11 +21,13 @@ export class Shell {
     void show(Parser &parser, std::ostream &out);
     void equiv(Parser &parser, std::ostream &out);
     void size(Parser &parser, std::ostream &out);
+    void dot(Parser &parser, std::ostream &out);
     void prob(Parser &parser, std::ostream &out);
     void set(Parser &parser);
     void rank(Parser &parser, std::ostream &out);
     void simulate(Parser &parser, std::ostream &out);
 
     public:
-    void run(std::istream &in, std::ostream &out);
+    // prompt is printed before each line is read
+    void run(std::istream &in, std::ostream &out, const std::string &prompt = "");
 };
