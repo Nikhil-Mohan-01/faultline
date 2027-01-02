@@ -14,6 +14,7 @@ export enum class TokenType {
     RParen,
     Comma,
     Equals,
+    Invalid,  // text that is not a token; no command accepts it
     End
 };
 

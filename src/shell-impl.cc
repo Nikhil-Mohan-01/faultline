@@ -8,6 +8,7 @@
 
 module shell;
 
+import <cstdlib>;
 import <exception>;
 import <iomanip>;
 import <iostream>;
@@ -41,7 +42,8 @@ static std::string expectName(Parser &parser) {
 static std::pair<std::string, double> expectNameAndProbability(Parser &parser) {
     std::string name = expectName(parser);
     expect(parser, TokenType::Equals);
-    double probability = std::stod(expect(parser, TokenType::Number));
+    // strtod, unlike stod, does not throw when there are too many digits
+    double probability = std::strtod(expect(parser, TokenType::Number).c_str(), nullptr);
     expect(parser, TokenType::End);
     return {name, probability};
 }
@@ -84,7 +86,10 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     Parser parser{std::move(tokens)};
     std::string command = parser.next().value;
 
-    if (command == "quit") return false;
+    if (command == "quit") {
+        expect(parser, TokenType::End);
+        return false;
+    }
     if (command == "event") event(parser);
     else if (command == "gate") gate(parser);
     else if (command == "show") show(parser, out);

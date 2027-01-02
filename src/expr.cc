@@ -5,7 +5,6 @@ import <memory>;
 import <string>;
 import :bdd;
 
-// TODO: your declarations
 // abstract base class for expression nodes
 
 // Defined in model.cc, which imports this file

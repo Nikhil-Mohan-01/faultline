@@ -2,30 +2,33 @@
 // Turns one line of text into a list of tokens.
 //
 //  - Token kinds: names, numbers, and the symbols ! & | -> ( ) , =
-//  - Skips spaces. "a&b" and "a & b" give the same tokens.
+//  - Skips whitespace. "a&b" and "a & b" give the same tokens.
 //  - "-" is only legal as the start of "->".
-//  - Anything unrecognised is a syntax error.
-
-// TODO: your declarations
+//  - Anything unrecognised becomes an Invalid token and ends the list. The
+//    Parser or Shell reports it, so an unknown command is still noticed first.
 
 module lexer;
 
+import <cctype>;
 import <string>;
 import <vector>;
 import <sstream>;
-import <stdexcept>;
 import token;
 
+
+// The standard versions are undefined for negative chars, such as accented letters.
+static bool isSpace(unsigned char c) { return std::isspace(c); }
+static bool isDigit(unsigned char c) { return std::isdigit(c); }
+static bool isLetter(unsigned char c) { return std::isalpha(c); }
+static bool isLetterOrDigit(unsigned char c) { return std::isalnum(c); }
 
 Lexer::Lexer(std::istream &input) : input(input) {}
 
 std::vector<Token> Lexer::tokenize(std::string &line) {
     std::vector<Token> tokens;
 
-    // TODO: Identify tokens in the line and add them to the tokens vector
-
     for (std::size_t i = 0; i < line.length(); ++i) {
-        if (line[i] == ' ') {
+        if (isSpace(line[i])) {
             continue;
         } else if (line[i] == '!') {
             tokens.push_back({TokenType::Not, "!"});
@@ -38,8 +41,8 @@ std::vector<Token> Lexer::tokenize(std::string &line) {
                 tokens.push_back({TokenType::Arrow, "->"});
                 ++i; // Skip the next character
             } else {
-                // Handle error for invalid token
-                throw std::runtime_error("Invalid token: '-'");
+                tokens.push_back({TokenType::Invalid, "-"});
+                return tokens;
             }
         } else if (line[i] == '(') {
             tokens.push_back({TokenType::LParen, "("});
@@ -49,34 +52,34 @@ std::vector<Token> Lexer::tokenize(std::string &line) {
             tokens.push_back({TokenType::Comma, ","});
         } else if (line[i] == '=') {
             tokens.push_back({TokenType::Equals, "="});
-        } else if (isdigit(line[i])) {
+        } else if (isDigit(line[i])) {
             std::string number;
-            while (i < line.length() && isdigit(line[i])) {
+            while (i < line.length() && isDigit(line[i])) {
                 number += line[i];
                 ++i;
             }
             // Optional decimal part: a '.' followed by at least one digit
-            if (i + 1 < line.length() && line[i] == '.' && isdigit(line[i + 1])) {
+            if (i + 1 < line.length() && line[i] == '.' && isDigit(line[i + 1])) {
                 number += line[i];
                 ++i;
-                while (i < line.length() && isdigit(line[i])) {
+                while (i < line.length() && isDigit(line[i])) {
                     number += line[i];
                     ++i;
                 }
             }
             --i; // Adjust for the outer loop increment
             tokens.push_back({TokenType::Number, number});
-        } else if (isalpha(line[i]) || line[i] == '_') {
+        } else if (isLetter(line[i]) || line[i] == '_') {
             std::string name;
-            while (i < line.length() && (isalnum(line[i]) || line[i] == '_')) {
+            while (i < line.length() && (isLetterOrDigit(line[i]) || line[i] == '_')) {
                 name += line[i];
                 ++i;
             }
             --i; // Adjust for the outer loop increment
             tokens.push_back({TokenType::Name, name});
         } else {
-            // Handle error for unrecognized character
-            throw std::runtime_error(std::string("Unrecognized character: ") + line[i]);
+            tokens.push_back({TokenType::Invalid, std::string(1, line[i])});
+            return tokens;
         }
     }
 

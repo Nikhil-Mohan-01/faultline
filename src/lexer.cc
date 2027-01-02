@@ -6,8 +6,6 @@ import <string>;
 import <vector>;
 
 
-// TODO: your definitions
-
 export class Lexer {
     std::istream &input;
 

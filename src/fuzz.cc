@@ -21,6 +21,7 @@ import <utility>;
 import <vector>;
 import analyzer;
 import engine;
+import truthtable;
 
 static constexpr int MAX_EVENTS = 10;
 static constexpr int MAX_DEPTH = 5;
@@ -51,39 +52,6 @@ static std::unique_ptr<Expr> randomFormula(std::mt19937 &rng, const std::vector<
     auto left = randomFormula(rng, names, depth - 1);
     auto right = randomFormula(rng, names, depth - 1);
     return std::make_unique<BinaryExpr>(op, std::move(left), std::move(right));
-}
-
-// In row r, event i happens when bit i of r is 1.
-static World worldForRow(unsigned row, std::size_t eventCount) {
-    World world{std::vector<bool>(eventCount)};
-    for (std::size_t i = 0; i < eventCount; ++i) world.happened[i] = (row >> i) & 1;
-    return world;
-}
-
-static std::vector<bool> truthTable(const Expr &formula, Model &model) {
-    std::size_t eventCount = model.getEvents().size();
-    std::vector<bool> table;
-    for (unsigned row = 0; row < (1u << eventCount); ++row) {
-        World world = worldForRow(row, eventCount);
-        table.push_back(formula.evaluate(model, world));
-    }
-    return table;
-}
-
-// Add up the probability of every row where the formula is true.
-static double bruteForce(const std::vector<bool> &table, const Model &model) {
-    const std::vector<Event> &events = model.getEvents();
-    double total = 0;
-    for (unsigned row = 0; row < table.size(); ++row) {
-        if (!table[row]) continue;
-        World world = worldForRow(row, events.size());
-        double p = 1;
-        for (std::size_t i = 0; i < events.size(); ++i) {
-            p *= world.happened[i] ? events[i].probability : 1 - events[i].probability;
-        }
-        total += p;
-    }
-    return total;
 }
 
 // Print the round as commands that can be pasted into ./faultline.
