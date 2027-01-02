@@ -20,6 +20,7 @@ import analyzer;
 import engine;
 import lexer;
 import parser;
+import simulator;
 import token;
 
 // Take the next token, which must have this type, and return its text.
@@ -43,6 +44,19 @@ static std::pair<std::string, double> expectNameAndProbability(Parser &parser) {
     double probability = std::stod(expect(parser, TokenType::Number));
     expect(parser, TokenType::End);
     return {name, probability};
+}
+
+// A positive whole number.
+static long long expectCount(Parser &parser) {
+    std::string text = expect(parser, TokenType::Number);
+    if (text.find('.') != std::string::npos) throw std::runtime_error("syntax");
+    try {
+        long long count = std::stoll(text);
+        if (count > 0) return count;
+    } catch (const std::out_of_range &) {
+        // too big to store: fall through to the syntax error
+    }
+    throw std::runtime_error("syntax");
 }
 
 static void printProbability(std::ostream &out, double probability) {
@@ -79,6 +93,7 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     else if (command == "prob") prob(parser, out);
     else if (command == "set") set(parser);
     else if (command == "rank") rank(parser, out);
+    else if (command == "simulate") simulate(parser, out);
     else throw std::runtime_error("unknown command");
     return true;
 }
@@ -161,4 +176,16 @@ void Shell::rank(Parser &parser, std::ostream &out) {
         out << fix.event << (fix.certain ? " certain " : " impossible ");
         printProbability(out, fix.risk);
     }
+}
+
+// simulate F N
+void Shell::simulate(Parser &parser, std::ostream &out) {
+    auto formula = parser.parseFormula();
+    long long trials = expectCount(parser);
+    expect(parser, TokenType::End);
+    formula->checkNames(model);
+
+    Estimate result = Simulator{model, nextSeed++}.estimate(*formula, trials);
+    out << std::fixed << std::setprecision(4)
+        << result.value << " [" << result.low << ", " << result.high << "]\n";
 }

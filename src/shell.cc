@@ -9,6 +9,7 @@ import parser;
 export class Shell {
     Model model;
     BddManager manager;  // shared by every command, so equal formulas get equal nodes
+    unsigned nextSeed = 1;  // a new seed per simulate, but the same ones every session
 
     bool execute(Lexer &lexer, std::string &line, std::ostream &out);  // false means quit
 
@@ -23,6 +24,7 @@ export class Shell {
     void prob(Parser &parser, std::ostream &out);
     void set(Parser &parser);
     void rank(Parser &parser, std::ostream &out);
+    void simulate(Parser &parser, std::ostream &out);
 
     public:
     void run(std::istream &in, std::ostream &out);
