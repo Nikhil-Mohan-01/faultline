@@ -2,7 +2,7 @@
 // Remembers every event and gate.
 //
 //  - Events have a probability and a position (declaration order).
-//  - Declaration order is the BDD variable order.
+//  - Declaration order is one of the BDD variable orders that gets tried.
 //  - Owns the gate expressions.
 //  - A gate can only use names that already exist, so cycles are impossible.
 

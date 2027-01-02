@@ -1,4 +1,4 @@
-// Day 5. Time the BDD against brute force, and good variable orders against bad.
+// Day 5. Time the BDD against brute force, and automatic variable order against bad.
 //
 // Every formula is (a1 & b1) | (a2 & b2) | ... with two events per pair.
 //   good order: a1 b1 a2 b2 ...   bad order: a1 a2 ... b1 b2 ...
@@ -14,6 +14,7 @@ import <utility>;
 import <vector>;
 import analyzer;
 import engine;
+import ordering;
 import truthtable;
 
 static constexpr int MAX_PAIRS = 10;
@@ -65,14 +66,18 @@ struct BddRun {
     double time;  // average ms to build the graph from nothing and read the answer
 };
 
-static BddRun runBdd(const Expr &formula, Model &model) {
+// automatic: let Faultline choose the variable order. Otherwise use the declared one.
+static BddRun runBdd(const Expr &formula, Model &model, bool automatic) {
+    std::vector<int> declared;
+    for (std::size_t i = 0; i < model.getEvents().size(); ++i) declared.push_back(static_cast<int>(i));
     BddRun run{};
     double total = milliseconds([&] {
         for (int i = 0; i < BDD_REPEATS; ++i) {
-            BddManager manager;  // new each time, so nothing is remembered
-            NodeId root = formula.buildBdd(model, manager);
-            run.probability = Analyzer{model, manager}.probability(root);
-            run.size = manager.size(root);
+            // new each time, so nothing is remembered
+            Graph graph = automatic ? buildGraph({&formula}, model) : Graph{BddManager{declared}, {}};
+            if (!automatic) graph.roots.push_back(formula.buildBdd(model, graph.manager));
+            run.probability = Analyzer{model, graph.manager}.probability(graph.roots[0]);
+            run.size = graph.manager.size(graph.roots[0]);
         }
     });
     run.time = total / BDD_REPEATS;
@@ -91,7 +96,7 @@ static void bddAgainstBruteForce() {
         declareEvents(model, pairs, Order::GOOD);
         auto formula = pairsFormula(pairs);
 
-        BddRun bdd = runBdd(*formula, model);
+        BddRun bdd = runBdd(*formula, model, true);
         double answer = 0;
         double bruteTime = milliseconds([&] { answer = bruteForce(truthTable(*formula, model), model); });
         requireSame(bdd.probability, answer);
@@ -102,27 +107,26 @@ static void bddAgainstBruteForce() {
     }
 }
 
-static void goodOrderAgainstBad() {
-    std::cout << "\nGood order against bad\n"
-              << "events   good nodes   bad nodes   good ms    bad ms\n";
+static void automaticOrderAgainstBad() {
+    std::cout << "\nEvents declared in a bad order\n"
+              << "events   nodes as declared   nodes automatic   declared ms   automatic ms\n";
     for (int pairs = 2; pairs <= MAX_PAIRS; ++pairs) {
         auto formula = pairsFormula(pairs);
-        Model goodModel;
-        Model badModel;
-        declareEvents(goodModel, pairs, Order::GOOD);
-        declareEvents(badModel, pairs, Order::BAD);
+        Model model;
+        declareEvents(model, pairs, Order::BAD);
 
-        BddRun good = runBdd(*formula, goodModel);
-        BddRun bad = runBdd(*formula, badModel);
-        requireSame(good.probability, bad.probability);
+        BddRun declared = runBdd(*formula, model, false);
+        BddRun automatic = runBdd(*formula, model, true);
+        requireSame(declared.probability, automatic.probability);
 
-        std::cout << std::setw(6) << 2 * pairs << std::setw(13) << good.size << std::setw(12) << bad.size
-                  << std::setprecision(4) << std::setw(10) << good.time << std::setw(10) << bad.time << '\n';
+        std::cout << std::setw(6) << 2 * pairs << std::setw(20) << declared.size << std::setw(18)
+                  << automatic.size << std::setprecision(4) << std::setw(14) << declared.time
+                  << std::setw(15) << automatic.time << '\n';
     }
 }
 
 int main() {
     std::cout << std::fixed;
     bddAgainstBruteForce();
-    goodOrderAgainstBad();
+    automaticOrderAgainstBad();
 }

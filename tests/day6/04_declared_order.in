@@ -1,0 +1,23 @@
+# The declared order is the good one here. Reading the formula gives a bad one.
+event a1 = 0.5
+event b1 = 0.5
+event a2 = 0.5
+event b2 = 0.5
+event a3 = 0.5
+event b3 = 0.5
+event a4 = 0.5
+event b4 = 0.5
+event a5 = 0.5
+event b5 = 0.5
+event a6 = 0.5
+event b6 = 0.5
+event a7 = 0.5
+event b7 = 0.5
+event a8 = 0.5
+event b8 = 0.5
+event a9 = 0.5
+event b9 = 0.5
+event a10 = 0.5
+event b10 = 0.5
+gate f = (a1 | a2 | a3 | a4 | a5 | a6 | a7 | a8 | a9 | a10) & ((a1 & b1) | (a2 & b2) | (a3 & b3) | (a4 & b4) | (a5 & b5) | (a6 & b6) | (a7 & b7) | (a8 & b8) | (a9 & b9) | (a10 & b10))
+size f

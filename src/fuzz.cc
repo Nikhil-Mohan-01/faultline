@@ -7,9 +7,11 @@
 // Each round makes a random gate and a random formula that may use it. It checks
 //   1. both probabilities against brute force, and
 //   2. that the two share a BDD node exactly when their truth tables match.
+// It does both with the automatic variable order and again with a random one.
 // Check 2 matters because a BDD that is not fully reduced still gives correct
 // probabilities, so check 1 alone would miss a broken reduction rule.
 
+import <algorithm>;
 import <cmath>;
 import <exception>;
 import <iomanip>;
@@ -21,6 +23,7 @@ import <utility>;
 import <vector>;
 import analyzer;
 import engine;
+import ordering;
 import truthtable;
 
 static constexpr int MAX_EVENTS = 10;
@@ -70,6 +73,22 @@ static void report(unsigned seed, const std::string &problem, const Model &model
     std::cout << '\n';
 }
 
+// Returns what is wrong with the graph of {gate, formula}, or "" if nothing is.
+static std::string findProblem(Graph &graph, const Model &model, const std::vector<bool> &gateTable,
+                               const std::vector<bool> &formulaTable) {
+    Analyzer analyzer{model, graph.manager};
+    NodeId gate = graph.roots[0];
+    NodeId formula = graph.roots[1];
+    if (std::abs(analyzer.probability(gate) - bruteForce(gateTable, model)) > TOLERANCE) {
+        return "wrong probability for g";
+    }
+    if (std::abs(analyzer.probability(formula) - bruteForce(formulaTable, model)) > TOLERANCE) {
+        return "wrong probability for the formula";
+    }
+    if ((gate == formula) != (gateTable == formulaTable)) return "wrong answer for equiv";
+    return "";
+}
+
 // Returns false, after printing a report, if the engine is wrong.
 static bool runRound(unsigned seed) {
     std::mt19937 rng{seed};
@@ -86,20 +105,20 @@ static bool runRound(unsigned seed) {
     names.push_back("g");
     auto formula = randomFormula(rng, names, MAX_DEPTH);
 
-    BddManager manager;
-    Analyzer analyzer{model, manager};
-    NodeId gateNode = gate.buildBdd(model, manager);
-    NodeId formulaNode = formula->buildBdd(model, manager);
     std::vector<bool> gateTable = truthTable(gate, model);
     std::vector<bool> formulaTable = truthTable(*formula, model);
 
-    std::string problem;
-    if (std::abs(analyzer.probability(gateNode) - bruteForce(gateTable, model)) > TOLERANCE) {
-        problem = "wrong probability for g";
-    } else if (std::abs(analyzer.probability(formulaNode) - bruteForce(formulaTable, model)) > TOLERANCE) {
-        problem = "wrong probability for the formula";
-    } else if ((gateNode == formulaNode) != (gateTable == formulaTable)) {
-        problem = "wrong answer for equiv";
+    Graph automatic = buildGraph({&gate, formula.get()}, model);
+    std::string problem = findProblem(automatic, model, gateTable, formulaTable);
+    if (problem.empty()) {
+        std::vector<int> order;
+        for (int i = 0; i < eventCount; ++i) order.push_back(i);
+        std::shuffle(order.begin(), order.end(), rng);
+        Graph shuffled{BddManager{order}, {}};
+        shuffled.roots.push_back(gate.buildBdd(model, shuffled.manager));
+        shuffled.roots.push_back(formula->buildBdd(model, shuffled.manager));
+        problem = findProblem(shuffled, model, gateTable, formulaTable);
+        if (!problem.empty()) problem += " (only with a random variable order)";
     }
     if (problem.empty()) return true;
 

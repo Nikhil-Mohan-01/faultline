@@ -21,6 +21,7 @@ import <vector>;
 import analyzer;
 import engine;
 import lexer;
+import ordering;
 import parser;
 import simulator;
 import token;
@@ -106,9 +107,9 @@ bool Shell::execute(Lexer &lexer, std::string &line, std::ostream &out) {
     return true;
 }
 
-NodeId Shell::build(const Expr &formula) {
-    formula.checkNames(model);
-    return formula.buildBdd(model, manager);
+Graph Shell::build(const std::vector<const Expr *> &formulas) {
+    for (const Expr *formula : formulas) formula->checkNames(model);
+    return buildGraph(formulas, model);
 }
 
 // event NAME = P
@@ -141,26 +142,26 @@ void Shell::equiv(Parser &parser, std::ostream &out) {
     expect(parser, TokenType::Comma);
     auto right = parser.parseFormula();
     expect(parser, TokenType::End);
-    NodeId f = build(*left);
-    NodeId g = build(*right);
-    out << (f == g ? "yes" : "no") << '\n';
+    Graph graph = build({left.get(), right.get()});
+    out << (graph.roots[0] == graph.roots[1] ? "yes" : "no") << '\n';
 }
 
 // size F
 void Shell::size(Parser &parser, std::ostream &out) {
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
-    out << manager.size(build(*formula)) << '\n';
+    Graph graph = build({formula.get()});
+    out << graph.manager.size(graph.roots[0]) << '\n';
 }
 
 // dot F
 void Shell::dot(Parser &parser, std::ostream &out) {
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
-    NodeId root = build(*formula);
+    Graph graph = build({formula.get()});
     std::vector<std::string> names;
     for (const Event &event : model.getEvents()) names.push_back(event.name);
-    manager.printDot(root, names, out);
+    graph.manager.printDot(graph.roots[0], names, out);
 }
 
 // prob F   or   prob F given G
@@ -173,10 +174,12 @@ void Shell::prob(Parser &parser, std::ostream &out) {
     }
     expect(parser, TokenType::End);
 
-    Analyzer analyzer{model, manager};
-    NodeId f = build(*formula);
-    if (condition) printProbability(out, analyzer.given(f, build(*condition)));
-    else printProbability(out, analyzer.probability(f));
+    std::vector<const Expr *> formulas{formula.get()};
+    if (condition) formulas.push_back(condition.get());
+    Graph graph = build(formulas);
+    Analyzer analyzer{model, graph.manager};
+    if (condition) printProbability(out, analyzer.given(graph.roots[0], graph.roots[1]));
+    else printProbability(out, analyzer.probability(graph.roots[0]));
 }
 
 // set NAME = P
@@ -189,8 +192,8 @@ void Shell::set(Parser &parser) {
 void Shell::rank(Parser &parser, std::ostream &out) {
     auto formula = parser.parseFormula();
     expect(parser, TokenType::End);
-    NodeId root = build(*formula);
-    for (const Fix &fix : Analyzer{model, manager}.rank(root)) {
+    Graph graph = build({formula.get()});
+    for (const Fix &fix : Analyzer{model, graph.manager}.rank(graph.roots[0])) {
         out << fix.event << (fix.certain ? " certain " : " impossible ");
         printProbability(out, fix.risk);
     }

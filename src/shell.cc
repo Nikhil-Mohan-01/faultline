@@ -2,18 +2,21 @@ export module shell;
 
 import <iostream>;
 import <string>;
+import <vector>;
 import engine;
 import lexer;
+import ordering;
 import parser;
 
 export class Shell {
     Model model;
-    BddManager manager;  // shared by every command, so equal formulas get equal nodes
     unsigned nextSeed = 1;  // a new seed per simulate, but the same ones every session
 
     bool execute(Lexer &lexer, std::string &line, std::ostream &out);  // false means quit
 
-    NodeId build(const Expr &formula);  // checks the names, then builds the graph
+    // Checks the names, then builds the graph. Formulas that will be compared or
+    // combined must be built together.
+    Graph build(const std::vector<const Expr *> &formulas);
 
     // One function per command. Each reads what follows the command word.
     void event(Parser &parser);

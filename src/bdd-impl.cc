@@ -10,6 +10,7 @@ module engine;
 
 import <algorithm>;
 import <array>;
+import <cstddef>;
 import <iostream>;
 import <limits>;
 import <map>;
@@ -24,8 +25,20 @@ static bool isConstant(NodeId node) {
     return node == FALSE_NODE || node == TRUE_NODE;
 }
 
-BddManager::BddManager()
-    : nodes{{NO_VARIABLE, FALSE_NODE, FALSE_NODE}, {NO_VARIABLE, TRUE_NODE, TRUE_NODE}} {}
+BddManager::BddManager(const std::vector<int> &order, std::size_t workLimit)
+    : nodes{{NO_VARIABLE, FALSE_NODE, FALSE_NODE}, {NO_VARIABLE, TRUE_NODE, TRUE_NODE}},
+      levels(order.size()), workLimit{workLimit} {
+    for (std::size_t i = 0; i < order.size(); ++i) levels.at(order[i]) = static_cast<int>(i);
+}
+
+void BddManager::removeLimit() {
+    workLimit = NO_LIMIT;
+}
+
+int BddManager::level(NodeId node) const {
+    if (isConstant(node)) return NO_VARIABLE;  // after every real level too
+    return levels[nodes[node].variable];
+}
 
 NodeId BddManager::makeNode(int variable, NodeId low, NodeId high) {
     if (low == high) return low;  // rule 1
@@ -60,8 +73,11 @@ NodeId BddManager::ite(NodeId f, NodeId g, NodeId h) {
     auto found = iteCache.find(key);
     if (found != iteCache.end()) return found->second;
 
+    if (iteCache.size() >= workLimit) throw WorkLimitReached{};
+
     // Shannon expansion on the earliest variable in any of the three graphs
-    int v = std::min({nodes[f].variable, nodes[g].variable, nodes[h].variable});
+    NodeId first = std::min({f, g, h}, [this](NodeId a, NodeId b) { return level(a) < level(b); });
+    int v = nodes[first].variable;
     NodeId low = ite(branch(f, v, false), branch(g, v, false), branch(h, v, false));
     NodeId high = ite(branch(f, v, true), branch(g, v, true), branch(h, v, true));
 

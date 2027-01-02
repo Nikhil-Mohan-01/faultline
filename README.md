@@ -85,20 +85,26 @@ This is the graph for `breach`. Solid arrows mean the event happened, dashed arr
 or put your commands in a file ending with `dot breach` (and no other questions) and run
 `./faultline < file | dot -Tsvg > graph.svg` with [Graphviz](https://graphviz.org) installed.
 
+The order the graph asks about events in can make a huge difference to its size, so Faultline tries
+two: the order you declared them in, and the order they first show up in the formula. It keeps
+whichever graph is smaller. Both get the same work limit, which only goes up if neither finishes, so
+a terrible order gets dropped early.
+
 Identical nodes are shared, which keeps the graph small. It also means two equivalent formulas
 always end up as the same node, so `equiv` only has to compare two numbers.
 
-The code in `src/` follows the same path as the input: `lexer`, `parser`, `expr` (the tree), `bdd`,
-then `analyzer`.
+The code in `src/` follows the same path as the input: `lexer`, `parser`, `expr` (the tree), `ordering`
+and `bdd`, then `analyzer`.
 
 ## Testing
 
-`make test` runs 27 sessions and compares the output to what it should be.
+`make test` runs 29 sessions and compares the output to what it should be.
 
 ![Test results](docs/tests.png)
 
 `make fuzz && ./fuzz` makes up 20,000 random formulas and checks each probability against
-a full truth table. It also checks that formulas share a node only when they're equivalent.
+a full truth table. It also checks that formulas share a node only when they're equivalent, and
+repeats everything with a random event order.
 
 ![Fuzzer output](docs/fuzz.png)
 
@@ -117,15 +123,17 @@ This is `make bench && ./bench` on an i5-10400F, using `(a1 & b1) | (a2 & b2) | 
 Brute force doubles in work with every event added, so by 20 events the BDD is over 20,000 times
 faster.
 
-The second table shows the catch: the order you declare events in matters a lot. Declaring pairs
-together (`a1 b1 a2 b2 ...`) needs 20 nodes for 20 events. Declaring all the `a`s and then all the
-`b`s needs 2,046 for the same formula. So declare related events next to each other.
+The second table shows what choosing the order does. Declaring all the `a`s and then all the `b`s is
+a terrible order for this formula, and sticking to that order takes 2,046 nodes for 20 events.
+Faultline gets it down to 20. For small formulas, trying two orders costs more time than it saves,
+but that's a few thousandths of a millisecond.
 
 ## Limits
 
 - Events have to be independent. If two share a cause, make that cause its own event.
 - The answer is only as good as the probabilities you put in.
-- It uses your declaration order as is and doesn't look for a better one.
+- It only tries two event orders. If both are bad, the graph can still get exponentially large.
+  Finding the best order is NP-hard.
 - Gates are expanded every time they're used, so long chains where each gate uses the last one
   twice get slow.
 - The `simulate` interval isn't reliable when almost no trials succeed. With zero successes it

@@ -13,6 +13,7 @@ import <memory>;
 import <stdexcept>;
 import <string>;
 import <utility>;
+import <vector>;
 
 // NameExpr
 NameExpr::NameExpr(std::string name) : name{std::move(name)} {}
@@ -37,6 +38,17 @@ NodeId NameExpr::buildBdd(Model &model, BddManager &manager) const {
     return manager.variable(def.position);
 }
 
+void NameExpr::collectEvents(const Model &model, std::vector<int> &order,
+                             std::vector<bool> &seen) const {
+    Definition def = model.lookUp(name);
+    if (def.gate) {
+        def.gate->collectEvents(model, order, seen);
+    } else if (!seen.at(def.position)) {
+        seen[def.position] = true;
+        order.push_back(def.position);
+    }
+}
+
 // ConstExpr
 ConstExpr::ConstExpr(bool value) : value{value} {}
 
@@ -53,6 +65,8 @@ bool ConstExpr::evaluate(Model &, World &) const {
 NodeId ConstExpr::buildBdd(Model &, BddManager &) const {
     return value ? 1 : 0;  // nodes 0 and 1 always exist and mean false and true
 }
+
+void ConstExpr::collectEvents(const Model &, std::vector<int> &, std::vector<bool> &) const {}
 
 // NotExpr
 NotExpr::NotExpr(std::unique_ptr<Expr> child) : child{std::move(child)} {}
@@ -73,6 +87,11 @@ bool NotExpr::evaluate(Model &model, World &world) const {
 NodeId NotExpr::buildBdd(Model &model, BddManager &manager) const {
     NodeId f = child->buildBdd(model, manager);
     return manager.ite(f, 0, 1);  // if f then false, else true
+}
+
+void NotExpr::collectEvents(const Model &model, std::vector<int> &order,
+                            std::vector<bool> &seen) const {
+    child->collectEvents(model, order, seen);
 }
 
 // BinaryExpr
@@ -116,4 +135,10 @@ NodeId BinaryExpr::buildBdd(Model &model, BddManager &manager) const {
         case BinaryOp::IMPLIES: return manager.ite(f, g, 1);  // if f then g, else true
     }
     throw std::logic_error("unknown binary operator");
+}
+
+void BinaryExpr::collectEvents(const Model &model, std::vector<int> &order,
+                               std::vector<bool> &seen) const {
+    left->collectEvents(model, order, seen);
+    right->collectEvents(model, order, seen);
 }

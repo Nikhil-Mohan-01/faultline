@@ -3,6 +3,7 @@ export module engine:expr;
 import <iostream>;
 import <memory>;
 import <string>;
+import <vector>;
 import :bdd;
 
 // abstract base class for expression nodes
@@ -18,6 +19,9 @@ export class Expr {
     virtual void checkNames(const Model &model) const = 0;  // throws on the leftmost unknown name
     virtual bool evaluate(Model &model, World &world) const = 0;
     virtual NodeId buildBdd(Model &model, BddManager &manager) const = 0;
+    // Append the position of each event not seen yet, in reading order.
+    virtual void collectEvents(const Model &model, std::vector<int> &order,
+                               std::vector<bool> &seen) const = 0;
     virtual ~Expr() = default;
 };
 
@@ -31,6 +35,8 @@ export class NameExpr : public Expr {
     void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
+    void collectEvents(const Model &model, std::vector<int> &order,
+                       std::vector<bool> &seen) const override;
 };
 
 export class ConstExpr : public Expr {
@@ -42,6 +48,8 @@ export class ConstExpr : public Expr {
     void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
+    void collectEvents(const Model &model, std::vector<int> &order,
+                       std::vector<bool> &seen) const override;
 };
 
 export class NotExpr : public Expr {
@@ -53,6 +61,8 @@ export class NotExpr : public Expr {
     void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
+    void collectEvents(const Model &model, std::vector<int> &order,
+                       std::vector<bool> &seen) const override;
 };
 
 export enum class BinaryOp {
@@ -72,4 +82,6 @@ export class BinaryExpr : public Expr {
     void checkNames(const Model &model) const override;
     bool evaluate(Model &model, World &world) const override;
     NodeId buildBdd(Model &model, BddManager &manager) const override;
+    void collectEvents(const Model &model, std::vector<int> &order,
+                       std::vector<bool> &seen) const override;
 };
